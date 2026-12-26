@@ -50,3 +50,11 @@
   - `node C:\projects\webApp\webapp-kit\tools\stability-smoke.mjs ca-post-box`
 - **本機 Git**：已完成 `v001 · Beta` 乾淨本機提交（`main` 分支，尚未建置遠端或推送）。
 - **待實機測試與下一步**：待 GH 發布員統一建立 `peterkuo/ca-post-box`、推送 `main`、啟用 Pages 並以 `data-region="CA"` 投遞公開目錄。
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-26T11:37:38.689Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/ca-post-box（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/ca-post-box/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs ca-post-box --sync --queue` 投遞至 `webApps` 待合批收錄。
