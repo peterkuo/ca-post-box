@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="Check cm dimensions and kg weight against Canada Post XS, S, M, and L Flat Rate boxes vs Regular Parcel volumetric weight locally.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Canada Post Flat Rate Finder">
+  <meta property="og:description" content="Compare Canada Post XS/S/M/L Flat Rate boxes against Regular Parcel dimensional weight (÷ 6,000) and Expedited (÷ 5,000) locally.">
+  <title>Canada Post Flat Rate Finder</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./calc.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <main>
+    <header>
+      <div class="brand-block">
+        <strong data-text="appTitle">Canada Post Flat Rate Finder</strong>
+        <span class="meta-line" dir="ltr">
+          <small id="version"></small><small class="beta-tag">· Beta</small><small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <div class="header-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <div class="region-bar">
+      <span class="region-code" dir="ltr">CA</span>
+      <span data-text="regionBadge">Canada Post · Domestic (CA)</span>
+    </div>
+
+    <div class="workspace">
+      <section class="card input-card" aria-labelledby="presetsLabel">
+        <div class="presets-wrap">
+          <span id="presetsLabel" class="section-label" data-text="presetsLabel">Quick examples</span>
+          <div class="presets-row">
+            <button id="presetMug" type="button" class="chip-btn" data-text="presetMug">Ceramic Mug</button>
+            <button id="presetHoodie" type="button" class="chip-btn" data-text="presetHoodie">Winter Hoodie</button>
+            <button id="presetBook" type="button" class="chip-btn" data-text="presetBook">Heavy Books</button>
+          </div>
+        </div>
+
+        <div class="dim-grid">
+          <label class="field" for="lenInput">
+            <span class="field-label" data-text="lengthLabel">Length</span>
+            <span class="input-wrap">
+              <input id="lenInput" type="number" inputmode="decimal" min="0" step="0.1" placeholder="28" autocomplete="off">
+              <span class="unit" data-text="unitCm" dir="ltr">cm</span>
+            </span>
+          </label>
+          <label class="field" for="widInput">
+            <span class="field-label" data-text="widthLabel">Width</span>
+            <span class="input-wrap">
+              <input id="widInput" type="number" inputmode="decimal" min="0" step="0.1" placeholder="20" autocomplete="off">
+              <span class="unit" data-text="unitCm" dir="ltr">cm</span>
+            </span>
+          </label>
+          <label class="field" for="heiInput">
+            <span class="field-label" data-text="heightLabel">Height</span>
+            <span class="input-wrap">
+              <input id="heiInput" type="number" inputmode="decimal" min="0" step="0.1" placeholder="7" autocomplete="off">
+              <span class="unit" data-text="unitCm" dir="ltr">cm</span>
+            </span>
+          </label>
+          <label class="field" for="wtInput">
+            <span class="field-label" data-text="weightLabel">Weight</span>
+            <span class="input-wrap">
+              <input id="wtInput" type="number" inputmode="decimal" min="0" step="0.01" placeholder="2.4" autocomplete="off">
+              <span class="unit" data-text="unitKg" dir="ltr">kg</span>
+            </span>
+          </label>
+        </div>
+
+        <div class="input-actions">
+          <p id="imperialReadout" class="imperial-note" dir="auto"></p>
+          <button id="reset" type="button" class="secondary-btn" data-text="clear">Clear</button>
+        </div>
+      </section>
+
+      <section class="card result-card" aria-live="polite">
+        <div id="verdictBanner" class="verdict-hero" data-state="fit">
+          <div class="verdict-top">
+            <span id="verdictTag" class="verdict-tag">Best Flat Rate Fit</span>
+            <button id="share" type="button" class="primary-btn">
+              <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13"/></svg>
+              <span data-text="share">Share Result</span>
+            </button>
+          </div>
+          <h1 id="verdictTitle" class="verdict-title">Small (S)</h1>
+          <p id="verdictDetail" class="verdict-detail"></p>
+        </div>
+
+        <div class="metrics-grid">
+          <div class="metric-cell">
+            <span class="metric-label" data-text="metricActualLabel">Scale weight</span>
+            <strong id="metricActual" class="metric-value" dir="ltr">—</strong>
+          </div>
+          <div class="metric-cell">
+            <span class="metric-label" data-text="metricRegVolLabel">Regular vol. (÷ 6,000)</span>
+            <strong id="metricRegVol" class="metric-value" dir="ltr">—</strong>
+          </div>
+          <div class="metric-cell">
+            <span class="metric-label" data-text="metricRegBillLabel">Regular billable</span>
+            <strong id="metricRegBill" class="metric-value" dir="ltr">—</strong>
+          </div>
+          <div class="metric-cell">
+            <span class="metric-label" data-text="metricExpBillLabel">Expedited (÷ 5,000)</span>
+            <strong id="metricExpBill" class="metric-value" dir="ltr">—</strong>
+          </div>
+        </div>
+
+        <p id="comparisonNote" class="comparison-note"></p>
+        <p id="oversizeNote" class="oversize-note" hidden></p>
+
+        <div class="boxes-section">
+          <h2 class="section-label" data-text="boxesHeading">Canada Post Flat Rate Boxes (max 5 kg)</h2>
+          <ul id="boxList" class="box-list"></ul>
+        </div>
+
+        <p class="disclaimer-inline" data-text="disclaimerInline"></p>
+      </section>
+    </div>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+    <div class="help-section">
+      <h3 data-text="helpCalcTitle">How Flat Rate vs Volumetric Weight Works</h3>
+      <p data-text="helpCalcP1"></p>
+      <p data-text="helpCalcP2"></p>
+      <p data-text="helpCalcP3"></p>
+    </div>
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="ca-post-box.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=ca-post-box&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="toastUndo" type="button" hidden data-text="undo">Undo</button>
+  </div>
+</body>
+</html>
