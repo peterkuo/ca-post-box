@@ -735,6 +735,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere }
     </div>
     <p data-text="fixedVersion"></p>
     <footer>
+      <p class="help-share-row"><button type="button" id="helpShareApp" class="help-share-app" data-text="shareApp">Share this app</button></p>
       <p data-text="author"></p>
       <div class="footer-links">
         <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=ca-post-box&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
@@ -768,7 +769,7 @@ SOFTWARE.</pre></details>
     <button id="toastUndo" type="button" hidden data-text="undo">Undo</button>
   </div>
 <script>
-const RELEASE = 'v002';
+const RELEASE = 'v003';
 </script>
 <script>
 'use strict';
@@ -871,7 +872,8 @@ const messages = {
     "latest": "Already up to date.",
     "updated": "Update saved. It will apply next time you open the app.",
     "updateFailed": "Update failed. Try again when online.",
-    "shareSummary": "Canada Post Check ({l} × {w} × {h} cm, {wt} kg): {verdict} | Regular billable: {regBill} kg (÷6,000)"
+    "shareSummary": "Canada Post Check ({l} × {w} × {h} cm, {wt} kg): {verdict} | Regular billable: {regBill} kg (÷6,000)",
+    "shareApp": "Share this app"
   },
   "fr": {
     "name": "Français (CA)",
@@ -969,7 +971,8 @@ const messages = {
     "latest": "La version est à jour.",
     "updated": "Mise à jour enregistrée pour la prochaine ouverture.",
     "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez.",
-    "shareSummary": "Calcul Postes Canada ({l} × {w} × {h} cm, {wt} kg) : {verdict} | Facturé standard : {regBill} kg (÷6 000)"
+    "shareSummary": "Calcul Postes Canada ({l} × {w} × {h} cm, {wt} kg) : {verdict} | Facturé standard : {regBill} kg (÷6 000)",
+    "shareApp": "Partager cette app"
   }
 };
 
@@ -1664,6 +1667,20 @@ el('share').onclick = async () => {
 
 applyInputs(loadSavedInputs());
 translate();
+
+;(() => {
+  const b = typeof document !== 'undefined' && document.getElementById('helpShareApp');
+  if (!b || b.dataset.boundShareApp) return;
+  b.dataset.boundShareApp = '1';
+  b.addEventListener('click', async () => {
+    const u = (location.protocol === 'http:' || location.protocol === 'https:') ? (location.origin + location.pathname) : location.href;
+    const title = document.title || '';
+    try {
+      if (navigator.share) { await navigator.share({ title, url: u }); return; }
+    } catch (e) { if (e && e.name === 'AbortError') return; }
+    try { await navigator.clipboard.writeText(u); } catch { window.prompt('URL', u); }
+  });
+})();
 </script>
 </body>
 </html>

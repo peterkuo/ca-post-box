@@ -98,7 +98,8 @@ const messages = {
     "latest": "Already up to date.",
     "updated": "Update saved. It will apply next time you open the app.",
     "updateFailed": "Update failed. Try again when online.",
-    "shareSummary": "Canada Post Check ({l} × {w} × {h} cm, {wt} kg): {verdict} | Regular billable: {regBill} kg (÷6,000)"
+    "shareSummary": "Canada Post Check ({l} × {w} × {h} cm, {wt} kg): {verdict} | Regular billable: {regBill} kg (÷6,000)",
+    "shareApp": "Share this app"
   },
   "fr": {
     "name": "Français (CA)",
@@ -196,7 +197,8 @@ const messages = {
     "latest": "La version est à jour.",
     "updated": "Mise à jour enregistrée pour la prochaine ouverture.",
     "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez.",
-    "shareSummary": "Calcul Postes Canada ({l} × {w} × {h} cm, {wt} kg) : {verdict} | Facturé standard : {regBill} kg (÷6 000)"
+    "shareSummary": "Calcul Postes Canada ({l} × {w} × {h} cm, {wt} kg) : {verdict} | Facturé standard : {regBill} kg (÷6 000)",
+    "shareApp": "Partager cette app"
   }
 };
 
