@@ -1,0 +1,1687 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; base-uri 'none'; form-action 'none'">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="Check cm dimensions and kg weight against Canada Post XS, S, M, and L Flat Rate boxes vs Regular Parcel volumetric weight locally.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Canada Post Flat Rate Finder">
+  <meta property="og:description" content="Compare Canada Post XS/S/M/L Flat Rate boxes against Regular Parcel dimensional weight (÷ 6,000) and Expedited (÷ 5,000) locally.">
+  <title>Canada Post Flat Rate Finder</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #f5f3ec;
+  --surface: #fffef9;
+  --ink: #2c382f;
+  --muted: #5b655d;
+  --accent: #a62b2b;
+  --accent-ink: #ffffff;
+  --ok: #2d5946;
+  --ok-soft: #eaf2ee;
+  --warn: #8a5100;
+  --warn-soft: #fbf3e4;
+  --line: #dcdad0;
+  --control: #e9e6dc;
+  --radius: 12px;
+  --tap-min: 44px;
+  --top-gap: 40px;
+  font: 100%/1.5 system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+* { box-sizing: border-box }
+
+[hidden] { display: none !important; }
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(32px, 5svh, 64px) }
+}
+@media (max-height: 500px) {
+  :root { --top-gap: 24px }
+}
+
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap)) max(14px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+}
+
+main {
+  width: min(100%, 64rem);
+  min-width: 0;
+  display: grid;
+  gap: 12px;
+}
+
+header {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.brand-block {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.brand-block strong {
+  font-size: 1.08rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.meta-line {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 0.84rem;
+  user-select: text;
+}
+
+.beta-tag { font-weight: 600 }
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+button, select, #offline {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  font: inherit;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--control);
+  color: inherit;
+  padding: 8px 12px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+button:active { filter: brightness(0.92) }
+:focus-visible { outline: 3px solid var(--ok); outline-offset: 2px }
+
+#language {
+  min-width: max(7.4rem, 112px);
+  max-width: none;
+  white-space: nowrap;
+  font-size: 0.94rem;
+}
+
+#help {
+  font-weight: 700;
+  padding-inline: 14px;
+}
+
+.region-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  justify-self: start;
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+
+.region-code {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+  align-items: start;
+}
+
+@media (min-width: 820px) {
+  .workspace {
+    grid-template-columns: minmax(19rem, 23.5rem) minmax(0, 1fr);
+    gap: 18px;
+  }
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 16px;
+  min-width: 0;
+}
+
+.input-card, .result-card {
+  display: grid;
+  gap: 14px;
+}
+
+.section-label {
+  display: block;
+  margin: 0 0 8px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.presets-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip-btn {
+  min-height: 44px;
+  padding: 6px 12px;
+  font-size: 0.88rem;
+  border-radius: 999px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+
+.dim-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.field {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.field-label {
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.input-wrap {
+  display: flex;
+  align-items: center;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding-inline: 10px;
+  min-height: 46px;
+}
+
+.input-wrap:focus-within {
+  border-color: var(--ok);
+  box-shadow: 0 0 0 2px #2d594622;
+}
+
+.input-wrap input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: 600 1.08rem/1.3 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  padding: 8px 4px 8px 0;
+  outline: none;
+}
+
+.unit {
+  color: var(--muted);
+  font-size: 0.86rem;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.input-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+
+.imperial-note {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  flex: 1 1 10rem;
+}
+
+.secondary-btn {
+  background: var(--control);
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.verdict-hero {
+  background: var(--ok-soft);
+  border: 1px solid #bfd3c8;
+  border-radius: 14px;
+  padding: 14px 16px;
+  display: grid;
+  gap: 6px;
+}
+
+.verdict-hero[data-state="warn"] {
+  background: var(--warn-soft);
+  border-color: #e6cfa7;
+}
+
+.verdict-hero[data-state="neutral"] {
+  background: var(--bg);
+  border-color: var(--line);
+}
+
+.verdict-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.verdict-tag {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--ok);
+  color: var(--accent-ink);
+}
+
+.verdict-hero[data-state="warn"] .verdict-tag {
+  background: var(--warn);
+}
+
+.verdict-hero[data-state="neutral"] .verdict-tag {
+  background: var(--ink);
+}
+
+.primary-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+  font-size: 0.92rem;
+  padding-inline: 14px;
+}
+
+.btn-icon {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+}
+
+.verdict-title {
+  margin: 0;
+  font-size: clamp(1.25rem, 2.6vw, 1.65rem);
+  line-height: 1.2;
+}
+
+.verdict-detail {
+  margin: 0;
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (min-width: 560px) {
+  .metrics-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.metric-cell {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 9px 10px;
+  display: grid;
+  gap: 2px;
+}
+
+.metric-label {
+  font-size: 0.78rem;
+  color: var(--muted);
+  line-height: 1.25;
+}
+
+.metric-value {
+  font-size: 1.05rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.comparison-note, .oversize-note {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.45;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: var(--bg);
+  border-inline-start: 3px solid var(--ok);
+}
+
+.oversize-note {
+  background: var(--warn-soft);
+  border-inline-start-color: var(--warn);
+  color: var(--ink);
+}
+
+.oversize-note[hidden] { display: none }
+
+.box-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.box-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg);
+}
+
+.box-row.is-best {
+  background: var(--ok-soft);
+  border-color: var(--ok);
+}
+
+.box-row.is-unfit {
+  opacity: 0.72;
+}
+
+.box-code {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.3rem;
+  height: 2.3rem;
+  border-radius: 10px;
+  font-weight: 700;
+  font-size: 0.9rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.box-row.is-best .box-code {
+  background: var(--ok);
+  color: var(--accent-ink);
+  border-color: var(--ok);
+}
+
+.box-info {
+  min-width: 0;
+  display: grid;
+  gap: 1px;
+}
+
+.box-name-line {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.box-dims {
+  font-size: 0.85rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.box-sub {
+  font-size: 0.8rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.box-badge {
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+.box-row.is-best .box-badge {
+  background: var(--ok);
+  color: var(--accent-ink);
+  border-color: var(--ok);
+}
+
+.box-badge.is-tight {
+  background: var(--warn-soft);
+  border-color: #d6b67d;
+  color: var(--warn);
+}
+
+.disclaimer-inline {
+  margin: 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+dialog {
+  color: inherit;
+  width: min(92vw, 30rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 0;
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+}
+
+dialog::backdrop { background: #262d294d }
+dialog form { display: flex; gap: 10px; align-items: center; justify-content: space-between }
+h2 { margin: 0 }
+h3 { margin: 1rem 0 0.25rem }
+p { margin-top: 0.25rem }
+.help-section p { font-size: 0.94rem; line-height: 1.55 }
+
+#offline { display: block; margin-top: 1rem; text-align: center; text-decoration: none; font-weight: 600 }
+footer { border-top: 1px solid #d3d3c9; margin-top: 1.5rem; padding-top: 1rem; font-size: 0.92rem }
+.footer-links { display: flex; flex-direction: column; align-items: flex-start; gap: 0.25rem }
+.footer-links a { min-height: 44px; display: inline-flex; align-items: center }
+footer a, summary { color: var(--ok); cursor: pointer }
+pre { white-space: pre-wrap; overflow-wrap: anywhere }
+
+#update[hidden] { display: none }
+#update { max-width: 100%; padding: 8px 12px; border-radius: 10px; background: var(--control); overflow-wrap: anywhere; margin-top: 0.5rem }
+#update:disabled { opacity: 0.6 }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: 0.94rem }
+#offline { overflow-wrap: anywhere }
+
+#versions { margin-block: 1rem; border-block: 1px solid var(--line); overflow-wrap: anywhere }
+#versions summary { display: list-item; margin: 0; padding-block: 12px; min-height: 46px; font-weight: 600; cursor: pointer }
+#versions[open] { padding-bottom: 10px }
+#versions p { margin: 6px 0 12px; font-size: 0.94rem; line-height: 1.5 }
+.current-version { font-weight: 600 }
+#pastVersions { list-style: none; padding: 0; margin: 0 }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line); flex-wrap: wrap }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums }
+#pastVersions time { display: block; font-weight: 400; font-size: 0.85rem; color: var(--muted) }
+#pastVersions a, #allVersions { display: flex; align-items: center; justify-content: center; font: inherit; color: inherit; background: var(--control); text-decoration: none; padding: 8px 12px; border-radius: 12px; min-width: 48px; min-height: 44px; text-align: center; touch-action: manipulation }
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100% }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; max-width: 100%; overflow-wrap: break-word }
+#allVersions { width: 100%; margin-top: 4px; cursor: pointer }
+#versions [hidden] { display: none }
+#versions :focus-visible { outline: 2px solid currentColor; outline-offset: -2px }
+#pastVersions a:active { opacity: 0.72 }
+
+#toast {
+  position: fixed;
+  inset: auto auto calc(env(safe-area-inset-bottom, 0px) + 18px) 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 0.92rem;
+  max-width: min(92vw, 26rem);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  box-shadow: 0 6px 20px #0003;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+#toast:not(:popover-open):not(.show) { display: none; }
+
+#toast:popover-open, #toast.show {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+#toastUndo {
+  min-height: 36px;
+  min-width: 44px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 0.86rem;
+}
+
+#toastUndo[hidden] { display: none }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="brand-block">
+        <strong data-text="appTitle">Canada Post Flat Rate Finder</strong>
+        <span class="meta-line" dir="ltr">
+          <small id="version"></small><small class="beta-tag">· Beta</small><small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <div class="header-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <div class="region-bar">
+      <span class="region-code" dir="ltr">CA</span>
+      <span data-text="regionBadge">Canada Post · Domestic (CA)</span>
+    </div>
+
+    <div class="workspace">
+      <section class="card input-card" aria-labelledby="presetsLabel">
+        <div class="presets-wrap">
+          <span id="presetsLabel" class="section-label" data-text="presetsLabel">Quick examples</span>
+          <div class="presets-row">
+            <button id="presetMug" type="button" class="chip-btn" data-text="presetMug">Ceramic Mug</button>
+            <button id="presetHoodie" type="button" class="chip-btn" data-text="presetHoodie">Winter Hoodie</button>
+            <button id="presetBook" type="button" class="chip-btn" data-text="presetBook">Heavy Books</button>
+          </div>
+        </div>
+
+        <div class="dim-grid">
+          <label class="field" for="lenInput">
+            <span class="field-label" data-text="lengthLabel">Length</span>
+            <span class="input-wrap">
+              <input id="lenInput" type="number" inputmode="decimal" min="0" step="0.1" placeholder="28" autocomplete="off">
+              <span class="unit" data-text="unitCm" dir="ltr">cm</span>
+            </span>
+          </label>
+          <label class="field" for="widInput">
+            <span class="field-label" data-text="widthLabel">Width</span>
+            <span class="input-wrap">
+              <input id="widInput" type="number" inputmode="decimal" min="0" step="0.1" placeholder="20" autocomplete="off">
+              <span class="unit" data-text="unitCm" dir="ltr">cm</span>
+            </span>
+          </label>
+          <label class="field" for="heiInput">
+            <span class="field-label" data-text="heightLabel">Height</span>
+            <span class="input-wrap">
+              <input id="heiInput" type="number" inputmode="decimal" min="0" step="0.1" placeholder="7" autocomplete="off">
+              <span class="unit" data-text="unitCm" dir="ltr">cm</span>
+            </span>
+          </label>
+          <label class="field" for="wtInput">
+            <span class="field-label" data-text="weightLabel">Weight</span>
+            <span class="input-wrap">
+              <input id="wtInput" type="number" inputmode="decimal" min="0" step="0.01" placeholder="2.4" autocomplete="off">
+              <span class="unit" data-text="unitKg" dir="ltr">kg</span>
+            </span>
+          </label>
+        </div>
+
+        <div class="input-actions">
+          <p id="imperialReadout" class="imperial-note" dir="auto"></p>
+          <button id="reset" type="button" class="secondary-btn" data-text="clear">Clear</button>
+        </div>
+      </section>
+
+      <section class="card result-card" aria-live="polite">
+        <div id="verdictBanner" class="verdict-hero" data-state="fit">
+          <div class="verdict-top">
+            <span id="verdictTag" class="verdict-tag">Best Flat Rate Fit</span>
+            <button id="share" type="button" class="primary-btn">
+              <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13"/></svg>
+              <span data-text="share">Share Result</span>
+            </button>
+          </div>
+          <h1 id="verdictTitle" class="verdict-title">Small (S)</h1>
+          <p id="verdictDetail" class="verdict-detail"></p>
+        </div>
+
+        <div class="metrics-grid">
+          <div class="metric-cell">
+            <span class="metric-label" data-text="metricActualLabel">Scale weight</span>
+            <strong id="metricActual" class="metric-value" dir="ltr">—</strong>
+          </div>
+          <div class="metric-cell">
+            <span class="metric-label" data-text="metricRegVolLabel">Regular vol. (÷ 6,000)</span>
+            <strong id="metricRegVol" class="metric-value" dir="ltr">—</strong>
+          </div>
+          <div class="metric-cell">
+            <span class="metric-label" data-text="metricRegBillLabel">Regular billable</span>
+            <strong id="metricRegBill" class="metric-value" dir="ltr">—</strong>
+          </div>
+          <div class="metric-cell">
+            <span class="metric-label" data-text="metricExpBillLabel">Expedited (÷ 5,000)</span>
+            <strong id="metricExpBill" class="metric-value" dir="ltr">—</strong>
+          </div>
+        </div>
+
+        <p id="comparisonNote" class="comparison-note"></p>
+        <p id="oversizeNote" class="oversize-note" hidden></p>
+
+        <div class="boxes-section">
+          <h2 class="section-label" data-text="boxesHeading">Canada Post Flat Rate Boxes (max 5 kg)</h2>
+          <ul id="boxList" class="box-list"></ul>
+        </div>
+
+        <p class="disclaimer-inline" data-text="disclaimerInline"></p>
+      </section>
+    </div>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+    <div class="help-section">
+      <h3 data-text="helpCalcTitle">How Flat Rate vs Volumetric Weight Works</h3>
+      <p data-text="helpCalcP1"></p>
+      <p data-text="helpCalcP2"></p>
+      <p data-text="helpCalcP3"></p>
+    </div>
+    <p data-text="fixedVersion"></p>
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=ca-post-box&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="toastUndo" type="button" hidden data-text="undo">Undo</button>
+  </div>
+<script>
+const RELEASE = 'v002';
+</script>
+<script>
+'use strict';
+
+// (A) Hard region-locked Beta app for Canada (CA): provides Canadian English (en) and Canadian French (fr).
+const messages = {
+  "en": {
+    "name": "English (CA)",
+    "appTitle": "Canada Post Flat Rate Finder",
+    "regionBadge": "Canada Post · Domestic (CA)",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help",
+    "close": "Close",
+    "presetsLabel": "Quick examples",
+    "presetMug": "Ceramic Mug",
+    "presetHoodie": "Winter Hoodie",
+    "presetBook": "Heavy Books",
+    "lengthLabel": "Length",
+    "widthLabel": "Width",
+    "heightLabel": "Height",
+    "weightLabel": "Weight",
+    "unitCm": "cm",
+    "unitKg": "kg",
+    "clear": "Clear",
+    "undo": "Undo",
+    "clearedToast": "Inputs cleared",
+    "share": "Share Result",
+    "copiedToast": "Result & link copied",
+    "shareFailedToast": "Copy failed — select URL from address bar",
+    "imperialSummary": "Approx. {lenIn} × {widIn} × {heiIn} in · {wtLb} lb",
+    "imperialDimsOnly": "Approx. {lenIn} × {widIn} × {heiIn} in · enter weight in kg",
+    "imperialPrompt": "Enter L × W × H in cm and weight in kg",
+    "verdictTagEmpty": "Ready",
+    "verdictTitleEmpty": "Enter parcel dimensions",
+    "verdictDetailEmpty": "Auto-rotates your item to test XS, S, M, and L Flat Rate boxes.",
+    "verdictTagInvalid": "Check Values",
+    "verdictTitleInvalid": "Use numbers greater than 0",
+    "verdictDetailInvalid": "Dimensions must be positive centimetres; weight must be positive kilograms.",
+    "verdictTagFit": "Best Flat Rate Fit",
+    "verdictTitleFit": "{boxName} ({boxCode})",
+    "verdictDetailFit": "Fits any orientation · min clearance {clearance} cm · ~${price} CAD + tax",
+    "verdictDetailFitNoWt": "Dimensions fit (~${price} CAD + tax) · add scale weight to verify ≤ 5 kg",
+    "verdictTagOverWt": "Over 5 kg Limit",
+    "verdictTitleOverWt": "Exceeds Flat Rate 5 kg max",
+    "verdictDetailOverWt": "Fits {boxCode} by size, but {weight} kg exceeds the 5.0 kg Flat Rate limit. Ship as Regular or Expedited Parcel.",
+    "verdictTagTooBig": "Too Large for Flat Rate",
+    "verdictTitleTooBig": "Exceeds Large Box (40.3 × 29.8 × 18.7 cm)",
+    "verdictDetailTooBig": "Use Regular Parcel or Expedited Parcel with your own packaging.",
+    "metricActualLabel": "Scale weight",
+    "metricRegVolLabel": "Regular vol. (÷ 6,000)",
+    "metricRegBillLabel": "Regular billable",
+    "metricExpBillLabel": "Expedited (÷ 5,000)",
+    "metricEmpty": "—",
+    "noteCubingPenalty": "Volumetric weight adds +{diff} kg to Regular Parcel billing ({regBill} kg vs {actual} kg actual). Flat Rate avoids cubing penalties across Canada.",
+    "noteHeavyFit": "Dense parcel ({actual} kg) inside 5 kg Flat Rate cap — one flat national rate (~${price} CAD + tax) regardless of distance across Canada.",
+    "noteLightParcel": "Very light parcel ({regBill} kg billable). For short or regional trips, a counter Regular Parcel quote may beat the ${price} CAD {boxCode} Flat Rate box.",
+    "noteNeedWeight": "Volumetric weight alone is {regVol} kg (Regular) / {expVol} kg (Expedited). Add scale weight to compare against the 5.0 kg cap.",
+    "noteNoFlatRate": "Regular Parcel bills at {regBill} kg (volume {vol} cm³ ÷ 6,000); Expedited/Xpresspost bills at {expBill} kg (÷ 5,000).",
+    "noteOversize": "Exceeds standard Canada Post limits (max 200 cm side, 300 cm L+girth, or 30 kg). Oversize surcharges or freight rules may apply.",
+    "boxesHeading": "Canada Post Flat Rate Boxes (max 5 kg)",
+    "boxName_xs": "Extra Small",
+    "boxName_s": "Small",
+    "boxName_m": "Medium",
+    "boxName_l": "Large",
+    "boxPriceLine": "~${price} CAD + tax · max {maxKg} kg",
+    "dropoff_letterbox_or_po": "Street letterbox or post office",
+    "dropoff_post_office": "Post office counter",
+    "statusBest": "Best Fit",
+    "statusFits": "Fits",
+    "statusTight": "Tight (<0.5 cm)",
+    "statusOverWt": "Over 5 kg",
+    "statusTooBig": "Too Big",
+    "statusDash": "—",
+    "disclaimerInline": "Local estimate for reference only — not official Canada Post pricing or legal/tax advice. Pre-tax CAD estimates (2025/2026 specs) vary with GST/HST/PST and box stock; verify at canadapost-postescanada.ca.",
+    "helpCalcTitle": "How Flat Rate vs Volumetric Weight Works",
+    "helpCalcP1": "Flat Rate Boxes are prepaid anywhere in Canada up to 5.0 kg (“if it fits, it ships”). This tool automatically tests all orthogonal rotations of your parcel.",
+    "helpCalcP2": "Regular Parcel™ uses a 6,000 cm³/kg volumetric divisor (L × W × H ÷ 6,000), while Expedited Parcel™, Xpresspost™, and Priority™ use 5,000 cm³/kg. Canada Post bills the greater of actual vs volumetric weight, rounded up to 0.5 kg.",
+    "helpCalcP3": "Reference only (CA): All calculations run 100% locally in your browser with zero tracking or uploads. Confirm final postage, provincial sales tax, and Large box availability at canadapost-postescanada.ca.",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "feedback": "Report issue / suggestion / wish",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online.",
+    "shareSummary": "Canada Post Check ({l} × {w} × {h} cm, {wt} kg): {verdict} | Regular billable: {regBill} kg (÷6,000)"
+  },
+  "fr": {
+    "name": "Français (CA)",
+    "appTitle": "Boîtes à tarif fixe Postes Canada",
+    "regionBadge": "Postes Canada · Régime intérieur (CA)",
+    "language": "Langue",
+    "auto": "Automatique",
+    "help": "Aide",
+    "close": "Fermer",
+    "presetsLabel": "Exemples rapides",
+    "presetMug": "Tasse",
+    "presetHoodie": "Manteau d’hiver",
+    "presetBook": "Livres lourds",
+    "lengthLabel": "Longueur",
+    "widthLabel": "Largeur",
+    "heightLabel": "Hauteur",
+    "weightLabel": "Poids",
+    "unitCm": "cm",
+    "unitKg": "kg",
+    "clear": "Effacer",
+    "undo": "Annuler",
+    "clearedToast": "Saisie effacée",
+    "share": "Partager le résultat",
+    "copiedToast": "Résultat et lien copiés",
+    "shareFailedToast": "Copie impossible — copiez l’URL de la barre d’adresse",
+    "imperialSummary": "Env. {lenIn} × {widIn} × {heiIn} po · {wtLb} lb",
+    "imperialDimsOnly": "Env. {lenIn} × {widIn} × {heiIn} po · entrez le poids en kg",
+    "imperialPrompt": "Entrez L × l × H en cm et le poids en kg",
+    "verdictTagEmpty": "Prêt",
+    "verdictTitleEmpty": "Entrez les dimensions du colis",
+    "verdictDetailEmpty": "Teste automatiquement chaque rotation dans les boîtes TP, P, M et G.",
+    "verdictTagInvalid": "Vérifiez les valeurs",
+    "verdictTitleInvalid": "Utilisez des nombres > 0",
+    "verdictDetailInvalid": "Les dimensions (cm) et le poids (kg) doivent être positifs.",
+    "verdictTagFit": "Meilleur format à tarif fixe",
+    "verdictTitleFit": "Boîte {boxName} ({boxCode})",
+    "verdictDetailFit": "Entre selon l’axe · jeu min. {clearance} cm · ~{price} $ CA + taxes",
+    "verdictDetailFitNoWt": "Dimensions compatibles (~{price} $ CA + taxes) · ajoutez le poids (≤ 5 kg)",
+    "verdictTagOverWt": "Poids > 5 kg",
+    "verdictTitleOverWt": "Dépasse la limite de 5 kg",
+    "verdictDetailOverWt": "Les dimensions entrent dans {boxCode}, mais {weight} kg dépasse 5,0 kg. Utilisez Colis standard ou accéléré.",
+    "verdictTagTooBig": "Trop grand pour tarif fixe",
+    "verdictTitleTooBig": "Dépasse la boîte Grande (40,3 × 29,8 × 18,7 cm)",
+    "verdictDetailTooBig": "Expédiez avec votre propre emballage en Colis standard ou accéléré.",
+    "metricActualLabel": "Poids réel",
+    "metricRegVolLabel": "Vol. standard (÷ 6 000)",
+    "metricRegBillLabel": "Facturé standard",
+    "metricExpBillLabel": "Accéléré (÷ 5 000)",
+    "metricEmpty": "—",
+    "noteCubingPenalty": "Le poids volumétrique ajoute +{diff} kg au Colis standard ({regBill} kg facturés vs {actual} kg réels). Le tarif fixe évite ce supplément partout au Canada.",
+    "noteHeavyFit": "Colis dense ({actual} kg) sous la limite de 5 kg — tarif national fixe (~{price} $ CA + taxes) quelle que soit la distance au Canada.",
+    "noteLightParcel": "Colis très léger ({regBill} kg facturés). Sur courte distance, le Colis standard au comptoir peut coûter moins cher que la boîte {boxCode} ({price} $ CA).",
+    "noteNeedWeight": "Poids volumétrique seul : {regVol} kg (standard) / {expVol} kg (accéléré). Ajoutez le poids réel pour vérifier la limite de 5,0 kg.",
+    "noteNoFlatRate": "Colis standard facturé à {regBill} kg ({vol} cm³ ÷ 6 000) ; Colis accéléré/Xpresspost à {expBill} kg (÷ 5 000).",
+    "noteOversize": "Dépasse les limites standards (200 cm max, 300 cm L+pourtour, ou 30 kg). Des suppléments hors format peuvent s’appliquer.",
+    "boxesHeading": "Boîtes à tarif fixe Postes Canada (max 5 kg)",
+    "boxName_xs": "Très petite",
+    "boxName_s": "Petite",
+    "boxName_m": "Moyenne",
+    "boxName_l": "Grande",
+    "boxPriceLine": "~{price} $ CA + taxes · max {maxKg} kg",
+    "dropoff_letterbox_or_po": "Boîte aux lettres publique ou bureau de poste",
+    "dropoff_post_office": "Comptoir postal",
+    "statusBest": "Optimal",
+    "statusFits": "Convient",
+    "statusTight": "Juste (<0,5 cm)",
+    "statusOverWt": "> 5 kg",
+    "statusTooBig": "Trop grand",
+    "statusDash": "—",
+    "disclaimerInline": "Estimation locale à titre indicatif uniquement — ne constitue pas un tarif officiel ni un avis juridique ou fiscal. Les prix CA avant taxes (barème 2025/2026) varient selon TPS/TVH/TVP ; vérifiez sur postescanada.ca.",
+    "helpCalcTitle": "Tarif fixe vs poids volumétrique",
+    "helpCalcP1": "Les boîtes à tarif fixe sont prépayées partout au Canada jusqu’à 5,0 kg. L’outil teste automatiquement toutes les rotations orthogonales.",
+    "helpCalcP2": "Colis standard utilise un diviseur de 6 000 cm³/kg (L × l × H ÷ 6 000), tandis que Colis accéléré, Xpresspost et Priorité utilisent 5 000 cm³/kg. La facturation retient le plus élevé du poids réel ou volumétrique, arrondi à 0,5 kg.",
+    "helpCalcP3": "Usage indicatif (CA) : calcul 100 % local sans téléversement. Vérifiez les tarifs officiels, taxes provinciales et stocks en succursale sur postescanada.ca.",
+    "pastTitle": "Historique des versions",
+    "pastCurrent": "Version actuelle",
+    "pastHint": "Ouvrez une version fixe dans un nouvel onglet avec ses propres réglages ou téléchargez le fichier HTML. La version actuelle reste inchangée.",
+    "openPast": "Ouvrir",
+    "savePast": "Télécharger",
+    "pastAll": "Voir toutes les versions",
+    "pastLoading": "Chargement…",
+    "pastEmpty": "Aucune version antérieure disponible.",
+    "pastUnavailable": "Vérifiez votre connexion et rouvrez l’historique.",
+    "installApple": "Dans Safari, touchez Partager → Sur l’écran d’accueil → Ajouter.",
+    "installAndroid": "Dans Chrome, ouvrez le menu ⋮, choisissez Installer ou Ajouter à l’écran d’accueil, puis suivez les instructions.",
+    "download": "Télécharger le fichier HTML hors ligne",
+    "browserUpdates": "Le navigateur recherche les mises à jour à chaque ouverture.",
+    "updates": "Pour mettre à jour l’application installée, choisissez « Rechercher et installer les mises à jour ». La mise à jour prendra effet à la prochaine ouverture.",
+    "downloadHelp": "Enregistre la version actuelle en HTML hors ligne sans mettre à jour l’application installée. Téléchargez à nouveau le fichier après la mise à jour.",
+    "fixedVersion": "Le fichier HTML ne se met jamais à jour automatiquement, même en ligne. Téléchargez-le à nouveau pour obtenir une version plus récente.",
+    "author": "TaiOne se prononce presque comme Taïwan. Si ces petits outils vous plaisent, j’espère qu’ils vous feront aimer Taïwan un peu plus.",
+    "feedback": "Signaler un bug / suggestion / idée",
+    "checkUpdate": "Rechercher et installer les mises à jour",
+    "checking": "Vérification…",
+    "latest": "La version est à jour.",
+    "updated": "Mise à jour enregistrée pour la prochaine ouverture.",
+    "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez.",
+    "shareSummary": "Calcul Postes Canada ({l} × {w} × {h} cm, {wt} kg) : {verdict} | Facturé standard : {regBill} kg (÷6 000)"
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base] = tag.toLowerCase().replaceAll('_', '-').split('-');
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+// Reference specifications for Canada Post Prepaid Flat Rate Boxes (domestic Canada, <= 5 kg)
+// and Canada Post volumetric equivalent divisors (6,000 Regular Parcel, 5,000 Expedited/Xpresspost/Priority).
+const CANADA_POST_BOXES = Object.freeze([
+  {
+    id: 'xs',
+    code: 'XS',
+    dims: [22.5, 15.5, 7.62],
+    maxWeightKg: 5,
+    refPriceCad: 18.99,
+    dropoff: 'letterbox_or_po'
+  },
+  {
+    id: 's',
+    code: 'S',
+    dims: [32.0, 24.0, 8.0],
+    maxWeightKg: 5,
+    refPriceCad: 21.99,
+    dropoff: 'letterbox_or_po'
+  },
+  {
+    id: 'm',
+    code: 'M',
+    dims: [37.9, 26.0, 12.0],
+    maxWeightKg: 5,
+    refPriceCad: 24.99,
+    dropoff: 'post_office'
+  },
+  {
+    id: 'l',
+    code: 'L',
+    dims: [40.3, 29.8, 18.7],
+    maxWeightKg: 5,
+    refPriceCad: 32.99,
+    dropoff: 'post_office'
+  }
+]);
+
+const REGULAR_DIVISOR = 6000;
+const EXPEDITED_DIVISOR = 5000;
+const FLAT_RATE_MAX_KG = 5;
+const PARCEL_MAX_SIDE_CM = 200;
+const PARCEL_MAX_LENGTH_GIRTH_CM = 300;
+const PARCEL_MAX_WEIGHT_KG = 30;
+const TIGHT_MARGIN_CM = 0.5;
+
+function roundUpHalfKg(kg) {
+  if (!Number.isFinite(kg) || kg <= 0) return 0;
+  return Math.ceil((kg - 1e-9) * 2) / 2;
+}
+
+function parsePositive(value) {
+  if (value === '' || value === null || value === undefined) return null;
+  const num = Number(value);
+  if (!Number.isFinite(num) || num <= 0) return NaN;
+  return num;
+}
+
+function evaluateParcel(rawLength, rawWidth, rawHeight, rawWeight) {
+  const length = parsePositive(rawLength);
+  const width = parsePositive(rawWidth);
+  const height = parsePositive(rawHeight);
+  const weight = parsePositive(rawWeight);
+
+  const hasDims = length !== null && width !== null && height !== null &&
+    !Number.isNaN(length) && !Number.isNaN(width) && !Number.isNaN(height);
+  const hasInvalid = [length, width, height, weight].some(v => Number.isNaN(v));
+  const hasWeight = weight !== null && !Number.isNaN(weight);
+
+  if (!hasDims || hasInvalid) {
+    return {
+      ready: false,
+      invalid: hasInvalid,
+      hasDims,
+      hasWeight,
+      length,
+      width,
+      height,
+      weight,
+      volumeCm3: 0,
+      regularVolKg: 0,
+      expeditedVolKg: 0,
+      regularBillableKg: 0,
+      expeditedBillableKg: 0,
+      volumetricPenaltyKg: 0,
+      oversizeWarning: false,
+      maxSideCm: 0,
+      lengthPlusGirthCm: 0,
+      bestBox: null,
+      dimensionFitBox: null,
+      overFlatWeight: Boolean(hasWeight && weight > FLAT_RATE_MAX_KG + 1e-9),
+      boxes: CANADA_POST_BOXES.map(box => ({
+        ...box,
+        fitsDims: false,
+        fitsWeight: hasWeight ? weight <= box.maxWeightKg + 1e-9 : true,
+        fits: false,
+        tightFit: false,
+        minClearanceCm: null,
+        clearances: null,
+        isBest: false
+      }))
+    };
+  }
+
+  const itemSorted = [length, width, height].sort((a, b) => b - a);
+  const volumeCm3 = length * width * height;
+  const regularVolKg = volumeCm3 / REGULAR_DIVISOR;
+  const expeditedVolKg = volumeCm3 / EXPEDITED_DIVISOR;
+  const actualKg = hasWeight ? weight : 0;
+  const regularBillableKg = roundUpHalfKg(Math.max(actualKg, regularVolKg));
+  const expeditedBillableKg = roundUpHalfKg(Math.max(actualKg, expeditedVolKg));
+  const volumetricPenaltyKg = hasWeight ? Math.max(0, regularBillableKg - roundUpHalfKg(actualKg)) : regularBillableKg;
+
+  const maxSideCm = itemSorted[0];
+  const lengthPlusGirthCm = itemSorted[0] + 2 * (itemSorted[1] + itemSorted[2]);
+  const oversizeWarning = maxSideCm > PARCEL_MAX_SIDE_CM ||
+    lengthPlusGirthCm > PARCEL_MAX_LENGTH_GIRTH_CM ||
+    (hasWeight && actualKg > PARCEL_MAX_WEIGHT_KG);
+
+  const overFlatWeight = hasWeight && actualKg > FLAT_RATE_MAX_KG + 1e-9;
+
+  let bestBox = null;
+  let dimensionFitBox = null;
+
+  const boxes = CANADA_POST_BOXES.map(box => {
+    const boxSorted = [...box.dims].sort((a, b) => b - a);
+    const clearances = [
+      Number((boxSorted[0] - itemSorted[0]).toFixed(2)),
+      Number((boxSorted[1] - itemSorted[1]).toFixed(2)),
+      Number((boxSorted[2] - itemSorted[2]).toFixed(2))
+    ];
+    const fitsDims = clearances.every(c => c >= -1e-9);
+    const minClearanceCm = Math.min(...clearances);
+    const tightFit = fitsDims && minClearanceCm < TIGHT_MARGIN_CM;
+    const fitsWeight = hasWeight ? actualKg <= box.maxWeightKg + 1e-9 : true;
+    const fits = fitsDims && fitsWeight;
+
+    if (fitsDims && !dimensionFitBox) dimensionFitBox = box.id;
+    if (fits && !bestBox) bestBox = box.id;
+
+    return {
+      ...box,
+      fitsDims,
+      fitsWeight,
+      fits,
+      tightFit,
+      minClearanceCm,
+      clearances,
+      isBest: false
+    };
+  });
+
+  for (const box of boxes) {
+    if (box.id === bestBox) box.isBest = true;
+  }
+
+  return {
+    ready: true,
+    invalid: false,
+    hasDims,
+    hasWeight,
+    length,
+    width,
+    height,
+    weight: actualKg,
+    volumeCm3,
+    regularVolKg,
+    expeditedVolKg,
+    regularBillableKg,
+    expeditedBillableKg,
+    volumetricPenaltyKg,
+    oversizeWarning,
+    maxSideCm,
+    lengthPlusGirthCm,
+    bestBox,
+    dimensionFitBox,
+    overFlatWeight,
+    boxes
+  };
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = {
+    CANADA_POST_BOXES,
+    REGULAR_DIVISOR,
+    EXPEDITED_DIVISOR,
+    FLAT_RATE_MAX_KG,
+    PARCEL_MAX_SIDE_CM,
+    PARCEL_MAX_LENGTH_GIRTH_CM,
+    PARCEL_MAX_WEIGHT_KG,
+    TIGHT_MARGIN_CM,
+    roundUpHalfKg,
+    evaluateParcel
+  };
+}
+</script>
+<script>
+'use strict';
+
+const el = id => document.getElementById(id);
+const STORAGE_LANG = 'ca-post-box.language';
+const STORAGE_STATE = 'ca-post-box.parcel.v1';
+const PRESETS = {
+  presetMug: { l: '14', w: '11', h: '11', kg: '0.6' },
+  presetHoodie: { l: '36', w: '26', h: '11', kg: '0.9' },
+  presetBook: { l: '28', w: '21', h: '6', kg: '4.1' }
+};
+const DEFAULT_INPUTS = { l: '28', w: '20', h: '7', kg: '2.4' };
+
+const language = el('language');
+const dialog = document.querySelector('dialog');
+const toast = el('toast');
+const toastText = el('toastText');
+const toastUndo = el('toastUndo');
+const lenInput = el('lenInput');
+const widInput = el('widInput');
+const heiInput = el('heiInput');
+const wtInput = el('wtInput');
+
+let toastTimer = 0;
+let undoSnapshot = null;
+let userEdited = false;
+
+window.__caPostDirty = () => userEdited;
+
+function showToast(message, durationMs = 1800, onUndo = null) {
+  if (!toast || !toastText) return;
+  clearTimeout(toastTimer);
+  toastText.textContent = String(message ?? '');
+  if (toastUndo) {
+    undoSnapshot = typeof onUndo === 'function' ? onUndo : null;
+    toastUndo.hidden = !undoSnapshot;
+  }
+  if (typeof toast.showPopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    try { toast.showPopover(); } catch {}
+  }
+  toast.classList.add('show');
+  toastTimer = setTimeout(() => {
+    hideToast();
+  }, durationMs);
+}
+
+function hideToast() {
+  clearTimeout(toastTimer);
+  undoSnapshot = null;
+  if (toastUndo) toastUndo.hidden = true;
+  if (!toast) return;
+  toast.classList.remove('show');
+  if (typeof toast.hidePopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+  }
+}
+
+window.addEventListener('error', () => {
+  showToast('Unexpected error — reload or clear inputs if needed.', 3500);
+});
+window.addEventListener('unhandledrejection', () => {
+  showToast('Unexpected error — reload or clear inputs if needed.', 3500);
+});
+
+function formatTemplate(str, vars = {}) {
+  return String(str ?? '').replace(/\{([^{}\s]+)\}/g, (_, k) => (k in vars ? String(vars[k]) : ''));
+}
+
+function currentLang() {
+  return choice || detectLanguage(navigator.languages, navigator.language);
+}
+
+function fmtNum(val, decimals = 2) {
+  if (!Number.isFinite(val)) return '—';
+  const fixed = Number(val.toFixed(decimals));
+  return String(fixed);
+}
+
+function readHashInputs() {
+  const hash = location.hash.startsWith('#') ? location.hash.slice(1) : '';
+  if (!hash) return null;
+  const params = new URLSearchParams(hash);
+  const l = params.get('l');
+  const w = params.get('w');
+  const h = params.get('h');
+  const kg = params.get('kg');
+  if (l === null && w === null && h === null && kg === null) return null;
+  const sanitize = raw => {
+    if (raw === null) return '';
+    const num = Number(raw);
+    return Number.isFinite(num) && num >= 0 && num <= 10000 ? String(num) : '';
+  };
+  return { l: sanitize(l), w: sanitize(w), h: sanitize(h), kg: sanitize(kg) };
+}
+
+function loadSavedInputs() {
+  const fromHash = readHashInputs();
+  if (fromHash) return fromHash;
+  try {
+    const raw = localStorage.getItem('archive:ca-post-box:v002:' + STORAGE_STATE);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.schemaVersion === 1 && typeof parsed.l === 'string' &&
+          typeof parsed.w === 'string' && typeof parsed.h === 'string' && typeof parsed.kg === 'string') {
+        return { l: parsed.l, w: parsed.w, h: parsed.h, kg: parsed.kg };
+      }
+    }
+  } catch {
+    // Ignore corrupt or blocked storage and fall back to starter example.
+  }
+  return { ...DEFAULT_INPUTS };
+}
+
+function saveInputs() {
+  const payload = {
+    schemaVersion: 1,
+    l: lenInput.value,
+    w: widInput.value,
+    h: heiInput.value,
+    kg: wtInput.value
+  };
+  try {
+    localStorage.setItem('archive:ca-post-box:v002:' + STORAGE_STATE, JSON.stringify(payload));
+  } catch {}
+}
+
+function applyInputs(vals) {
+  lenInput.value = vals.l ?? '';
+  widInput.value = vals.w ?? '';
+  heiInput.value = vals.h ?? '';
+  wtInput.value = vals.kg ?? '';
+}
+
+function renderImperial(t, res) {
+  const node = el('imperialReadout');
+  if (!res.ready) {
+    node.textContent = t.imperialPrompt;
+    return;
+  }
+  const toIn = cm => (cm / 2.54).toFixed(1);
+  if (res.hasWeight) {
+    node.textContent = formatTemplate(t.imperialSummary, {
+      lenIn: toIn(res.length),
+      widIn: toIn(res.width),
+      heiIn: toIn(res.height),
+      wtLb: (res.weight * 2.20462).toFixed(1)
+    });
+  } else {
+    node.textContent = formatTemplate(t.imperialDimsOnly, {
+      lenIn: toIn(res.length),
+      widIn: toIn(res.width),
+      heiIn: toIn(res.height)
+    });
+  }
+}
+
+function renderBoxes(t, res) {
+  const list = el('boxList');
+  list.replaceChildren();
+  for (const box of res.boxes) {
+    const li = document.createElement('li');
+    li.className = 'box-row';
+    if (box.isBest) li.classList.add('is-best');
+    else if (res.ready && !box.fits) li.classList.add('is-unfit');
+
+    const code = document.createElement('span');
+    code.className = 'box-code';
+    code.dir = 'ltr';
+    code.textContent = box.code;
+
+    const info = document.createElement('div');
+    info.className = 'box-info';
+
+    const nameLine = document.createElement('div');
+    nameLine.className = 'box-name-line';
+    const strong = document.createElement('strong');
+    strong.textContent = t['boxName_' + box.id];
+    const dims = document.createElement('span');
+    dims.className = 'box-dims';
+    dims.dir = 'ltr';
+    dims.textContent = `${box.dims[0]} × ${box.dims[1]} × ${box.dims[2]} cm`;
+    nameLine.append(strong, dims);
+
+    const sub = document.createElement('span');
+    sub.className = 'box-sub';
+    const priceText = formatTemplate(t.boxPriceLine, {
+      price: box.refPriceCad.toFixed(2),
+      maxKg: box.maxWeightKg
+    });
+    const dropoffText = t['dropoff_' + box.dropoff];
+    sub.textContent = `${priceText} · ${dropoffText}`;
+    info.append(nameLine, sub);
+
+    const badge = document.createElement('span');
+    badge.className = 'box-badge';
+    if (!res.ready) {
+      badge.textContent = t.statusDash;
+    } else if (box.isBest) {
+      badge.textContent = box.tightFit ? t.statusTight : t.statusBest;
+      if (box.tightFit) badge.classList.add('is-tight');
+    } else if (box.fits) {
+      badge.textContent = box.tightFit ? t.statusTight : t.statusFits;
+      if (box.tightFit) badge.classList.add('is-tight');
+    } else if (box.fitsDims && !box.fitsWeight) {
+      badge.textContent = t.statusOverWt;
+    } else {
+      badge.textContent = t.statusTooBig;
+    }
+
+    li.append(code, info, badge);
+    list.append(li);
+  }
+}
+
+function buildVerdictSummaryText(t, res) {
+  if (!res.ready) return t.verdictTitleEmpty;
+  if (res.bestBox) {
+    const box = res.boxes.find(b => b.id === res.bestBox);
+    return `${t['boxName_' + box.id]} (${box.code}, ~$${box.refPriceCad.toFixed(2)} CAD)`;
+  }
+  if (res.overFlatWeight && res.dimensionFitBox) return t.verdictTitleOverWt;
+  return t.verdictTitleTooBig;
+}
+
+function render() {
+  const code = currentLang();
+  const t = messages[code];
+  const res = evaluateParcel(lenInput.value, widInput.value, heiInput.value, wtInput.value);
+
+  renderImperial(t, res);
+
+  const hero = el('verdictBanner');
+  const tag = el('verdictTag');
+  const title = el('verdictTitle');
+  const detail = el('verdictDetail');
+  const compNote = el('comparisonNote');
+  const oversize = el('oversizeNote');
+
+  if (res.invalid) {
+    hero.dataset.state = 'warn';
+    tag.textContent = t.verdictTagInvalid;
+    title.textContent = t.verdictTitleInvalid;
+    detail.textContent = t.verdictDetailInvalid;
+  } else if (!res.ready) {
+    hero.dataset.state = 'neutral';
+    tag.textContent = t.verdictTagEmpty;
+    title.textContent = t.verdictTitleEmpty;
+    detail.textContent = t.verdictDetailEmpty;
+  } else if (res.bestBox) {
+    const box = res.boxes.find(b => b.id === res.bestBox);
+    hero.dataset.state = box.tightFit ? 'warn' : 'fit';
+    tag.textContent = t.verdictTagFit;
+    title.textContent = formatTemplate(t.verdictTitleFit, {
+      boxName: t['boxName_' + box.id],
+      boxCode: box.code
+    });
+    detail.textContent = res.hasWeight
+      ? formatTemplate(t.verdictDetailFit, {
+          clearance: fmtNum(box.minClearanceCm, 1),
+          price: box.refPriceCad.toFixed(2)
+        })
+      : formatTemplate(t.verdictDetailFitNoWt, {
+          price: box.refPriceCad.toFixed(2)
+        });
+  } else if (res.overFlatWeight && res.dimensionFitBox) {
+    const box = res.boxes.find(b => b.id === res.dimensionFitBox);
+    hero.dataset.state = 'warn';
+    tag.textContent = t.verdictTagOverWt;
+    title.textContent = t.verdictTitleOverWt;
+    detail.textContent = formatTemplate(t.verdictDetailOverWt, {
+      boxCode: box.code,
+      weight: fmtNum(res.weight, 2)
+    });
+  } else {
+    hero.dataset.state = 'warn';
+    tag.textContent = t.verdictTagTooBig;
+    title.textContent = t.verdictTitleTooBig;
+    detail.textContent = t.verdictDetailTooBig;
+  }
+
+  el('metricActual').textContent = res.ready && res.hasWeight ? `${fmtNum(res.weight, 2)} kg` : t.metricEmpty;
+  el('metricRegVol').textContent = res.ready ? `${fmtNum(res.regularVolKg, 2)} kg` : t.metricEmpty;
+  el('metricRegBill').textContent = res.ready ? `${fmtNum(res.regularBillableKg, 1)} kg` : t.metricEmpty;
+  el('metricExpBill').textContent = res.ready ? `${fmtNum(res.expeditedBillableKg, 1)} kg` : t.metricEmpty;
+
+  if (!res.ready) {
+    compNote.textContent = t.verdictDetailEmpty;
+  } else if (!res.hasWeight) {
+    compNote.textContent = formatTemplate(t.noteNeedWeight, {
+      regVol: fmtNum(res.regularVolKg, 2),
+      expVol: fmtNum(res.expeditedVolKg, 2)
+    });
+  } else if (res.bestBox) {
+    const box = res.boxes.find(b => b.id === res.bestBox);
+    if (res.volumetricPenaltyKg > 0.01) {
+      compNote.textContent = formatTemplate(t.noteCubingPenalty, {
+        diff: fmtNum(res.volumetricPenaltyKg, 1),
+        regBill: fmtNum(res.regularBillableKg, 1),
+        actual: fmtNum(res.weight, 2)
+      });
+    } else if (res.weight >= 1.5) {
+      compNote.textContent = formatTemplate(t.noteHeavyFit, {
+        actual: fmtNum(res.weight, 2),
+        price: box.refPriceCad.toFixed(2)
+      });
+    } else {
+      compNote.textContent = formatTemplate(t.noteLightParcel, {
+        regBill: fmtNum(res.regularBillableKg, 1),
+        price: box.refPriceCad.toFixed(2),
+        boxCode: box.code
+      });
+    }
+  } else {
+    compNote.textContent = formatTemplate(t.noteNoFlatRate, {
+      regBill: fmtNum(res.regularBillableKg, 1),
+      vol: Math.round(res.volumeCm3),
+      expBill: fmtNum(res.expeditedBillableKg, 1)
+    });
+  }
+
+  if (res.ready && res.oversizeWarning) {
+    oversize.hidden = false;
+    oversize.textContent = t.noteOversize;
+  } else {
+    oversize.hidden = true;
+    oversize.textContent = '';
+  }
+
+  renderBoxes(t, res);
+  el('share').disabled = !res.ready;
+}
+
+let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+try { choice ||= matchLanguage(localStorage.getItem('archive:ca-post-box:v002:' + STORAGE_LANG)); } catch {}
+el('version').textContent = RELEASE;
+language.add(new Option('', 'auto'));
+for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
+
+function translate() {
+  const code = currentLang();
+  const t = messages[code];
+  document.documentElement.lang = code;
+  document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
+  document.title = t.appTitle;
+  language.options[0].textContent = t.auto;
+  language.value = choice || 'auto';
+  for (const id of ['language', 'help', 'close']) el(id).setAttribute('aria-label', t[id]);
+  for (const node of document.querySelectorAll('[data-text]')) {
+    const key = node.dataset.text;
+    if (key in t) node.textContent = t[key];
+  }
+  const fb = el('feedback');
+  if (fb) {
+    const ver = typeof RELEASE === 'string' ? RELEASE : '';
+    const params = new URLSearchParams({ app: 'ca-post-box', v: ver, lang: code });
+    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+  }
+  render();
+}
+
+language.onchange = () => {
+  choice = matchLanguage(language.value);
+  try {
+    if (choice) localStorage.setItem('archive:ca-post-box:v002:' + STORAGE_LANG, choice);
+    else localStorage.removeItem('archive:ca-post-box:v002:' + STORAGE_LANG);
+  } catch {}
+  if (location.protocol !== 'file:') {
+    const url = new URL(location.href);
+    url.searchParams.delete('lang');
+    history.replaceState(null, '', url);
+  }
+  translate();
+};
+
+window.addEventListener('languagechange', () => {
+  if (!choice) translate();
+});
+
+el('help').onclick = () => dialog.showModal();
+
+for (const [btnId, preset] of Object.entries(PRESETS)) {
+  el(btnId).onclick = () => {
+    userEdited = true;
+    applyInputs(preset);
+    saveInputs();
+    render();
+  };
+}
+
+for (const input of [lenInput, widInput, heiInput, wtInput]) {
+  input.oninput = () => {
+    userEdited = true;
+    saveInputs();
+    render();
+  };
+}
+
+el('reset').onclick = () => {
+  const prev = { l: lenInput.value, w: widInput.value, h: heiInput.value, kg: wtInput.value };
+  const hadValues = Boolean(prev.l || prev.w || prev.h || prev.kg);
+  userEdited = true;
+  applyInputs({ l: '', w: '', h: '', kg: '' });
+  saveInputs();
+  render();
+  const t = messages[currentLang()];
+  showToast(t.clearedToast, hadValues ? 4000 : 1800, hadValues ? () => {
+    applyInputs(prev);
+    saveInputs();
+    render();
+    hideToast();
+  } : null);
+};
+
+if (toastUndo) {
+  toastUndo.onclick = () => {
+    if (typeof undoSnapshot === 'function') undoSnapshot();
+  };
+}
+
+el('share').onclick = async () => {
+  const t = messages[currentLang()];
+  const res = evaluateParcel(lenInput.value, widInput.value, heiInput.value, wtInput.value);
+  if (!res.ready) return;
+
+  const params = new URLSearchParams({
+    l: String(res.length),
+    w: String(res.width),
+    h: String(res.height),
+    kg: res.hasWeight ? String(res.weight) : ''
+  });
+  const base = location.protocol === 'file:'
+    ? 'https://peterkuo.github.io/ca-post-box/'
+    : location.origin + location.pathname;
+  const shareUrl = `${base}#${params.toString()}`;
+  const summary = formatTemplate(t.shareSummary, {
+    l: fmtNum(res.length, 1),
+    w: fmtNum(res.width, 1),
+    h: fmtNum(res.height, 1),
+    wt: res.hasWeight ? fmtNum(res.weight, 2) : '—',
+    verdict: buildVerdictSummaryText(t, res),
+    regBill: fmtNum(res.regularBillableKg, 1)
+  });
+  const fullText = `${summary}\n${shareUrl}`;
+
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: t.appTitle, text: summary, url: shareUrl });
+      return;
+    } catch (err) {
+      if (err?.name === 'AbortError') return;
+    }
+  }
+
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(fullText);
+      showToast(t.copiedToast, 2200);
+      return;
+    }
+  } catch {}
+
+  try {
+    const tmp = document.createElement('textarea');
+    tmp.value = fullText;
+    tmp.setAttribute('readonly', '');
+    tmp.style.position = 'fixed';
+    tmp.style.opacity = '0';
+    document.body.append(tmp);
+    tmp.select();
+    const ok = document.execCommand('copy');
+    tmp.remove();
+    showToast(ok ? t.copiedToast : t.shareFailedToast, 2400);
+  } catch {
+    showToast(t.shareFailedToast, 2400);
+  }
+};
+
+applyInputs(loadSavedInputs());
+translate();
+</script>
+<script>
+(function enableDownload() {
+  if (!/^https?:$/.test(location.protocol)) return;
+  const link = document.createElement('a');
+  link.href = location.pathname;
+  link.download = 'ca-post-box-' + RELEASE + '.html';
+  link.dataset.text = 'download';
+  link.textContent = messages[document.documentElement.lang].download;
+  document.querySelector('dialog footer')?.prepend(link);
+  document.addEventListener('keydown',event=>{
+    if (event.defaultPrevented || !event.cancelable || event.altKey || event.shiftKey ||
+        event.ctrlKey===event.metaKey || event.key.toLowerCase()!=='s') return;
+    event.preventDefault();
+    if (!event.repeat) link.click();
+  });
+})();
+</script>
+</body>
+</html>
